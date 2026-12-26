@@ -1,6 +1,7 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { closeSync, constants, fsyncSync, lstatSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Read-only consumer of the pinned Worker Facade. It stores orchestration
  * state returned by that facade. It does not parse provider transcripts,
@@ -14,12 +15,14 @@ export const TOOLS = Object.freeze([
   "read_.worker.event.read",
   "read_.worker.evidence.get",
 ]);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DEFAULT_SCHEMA = fileURLToPath(new URL("../schema/worker-observation-tools.json", import.meta.url));
+const UUID = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
 const PROCESS = new Set(["alive", "exited", "absent", "reused", "unknown"]);
 const SESSION = new Set(["bound", "disconnected", "auth_required", "unsupported", "unknown"]);
 const TURN = new Set(["not_observed", "running", "waiting_input", "waiting_approval", "rate_limited", "settled", "interrupted", "failed", "unsupported", "unknown"]);
 const KIND = new Set(["process.observed", "session.observed", "turn.started", "turn.progress", "hook.stop", "turn.waiting_input", "turn.waiting_approval", "turn.rate_limited", "turn.settled", "turn.interrupted", "turn.failed", "turn.unsupported", "turn.unknown", "diagnostic"]);
 const FORBIDDEN = new Set(["text", "message", "content", "transcript", "argv", "env", "url", "path", "token", "secret", "cookie", "authorization", "password", "prompt", "stdout", "stderr", "command", "verified_complete", "api_key", "access_token"]);
+const SEQUENCE_MAX = 9007199254740990;
 
 export function openWorkerConsumer(options) {
   const consumer = new WorkerConsumer(options);
@@ -28,7 +31,7 @@ export function openWorkerConsumer(options) {
 }
 
 class WorkerConsumer {
-  constructor({ facade, scope, directory = null, maxPolls = 4, pageLimit = 32, contract }) {
+  constructor({ facade, scope, directory = null, maxPolls = 4, pageLimit = 32, contract, schemaPath = DEFAULT_SCHEMA }) {
     if (!scope || typeof scope !== "string" || scope.length > 128) throw new Error("WORKER_CONSUMER_SCOPE");
     if (!Number.isInteger(maxPolls) || maxPolls < 1 || maxPolls > 8) throw new Error("WORKER_CONSUMER_BUDGET");
     if (!Number.isInteger(pageLimit) || pageLimit < 1 || pageLimit > 64) throw new Error("WORKER_CONSUMER_BUDGET");
@@ -41,30 +44,36 @@ class WorkerConsumer {
     this.pageLimit = pageLimit;
     this.sessions = new Map();
     this.closed = null;
+    this.results = loadPinnedSchema(schemaPath);
   }
 
   async refresh() {
     const listed = await this.call(TOOLS[0], {});
-    if (!listed || listed.ok !== true || !Array.isArray(listed.sessions) || listed.sessions.length > 128) {
+    if (!this.acceptResult(TOOLS[0], listed) || listed.ok !== true || listed.sessions.length > 128) {
       this.failAll("unavailable");
       return this.view();
     }
     const seen = new Set();
     for (const snapshot of listed.sessions) {
       const record = acceptSnapshot(snapshot);
-      if (!record) {
+      if (!record || seen.has(record.bindingId)) {
         this.failAll("snapshot");
         return this.view();
       }
       seen.add(record.bindingId);
       const previous = this.sessions.get(record.bindingId);
-      const cursor = previous && previous.streamGeneration === record.streamGeneration ? previous.cursor : null;
-      this.sessions.set(record.bindingId, { ...blank(record), cursor, evidence: previous?.evidence ?? [] });
+      const next = blank(record);
+      if (previous && previous.streamGeneration === record.streamGeneration) {
+        next.cursor = previous.cursor;
+        next.evidence = previous.evidence.map(copyEvidence);
+      }
+      this.sessions.set(record.bindingId, next);
       if (record.rebindRequired) this.fail(record.bindingId, "rebind");
     }
     for (const bindingId of [...this.sessions.keys()]) {
       if (!seen.has(bindingId)) this.fail(bindingId, "missing");
     }
+    this.closed = null;
     this.save();
     return this.view();
   }
@@ -78,8 +87,12 @@ class WorkerConsumer {
     while (polls < this.maxPolls) {
       polls += 1;
       const page = await this.call(TOOLS[2], { bindingId, ...(entry.cursor ? { cursor: entry.cursor } : {}), limit: this.pageLimit });
-      if (!page || page.ok !== true || page.continuity !== "continuous" || typeof page.nextCursor !== "string" || page.nextCursor.length > 512) {
-        this.fail(bindingId, page?.continuity === "gap" || page?.continuity === "reset" ? page.continuity : "unavailable");
+      if (!this.acceptResult(TOOLS[2], page)) {
+        this.fail(bindingId, "unavailable");
+        return this.view(bindingId);
+      }
+      if (page.ok !== true || page.continuity !== "continuous" || typeof page.nextCursor !== "string" || page.nextCursor.length > 512) {
+        this.fail(bindingId, page.continuity === "gap" || page.continuity === "reset" ? page.continuity : "unavailable");
         return this.view(bindingId);
       }
       const snapshot = acceptSnapshot(page.session);
@@ -87,17 +100,21 @@ class WorkerConsumer {
         this.fail(bindingId, "snapshot");
         return this.view(bindingId);
       }
-      if (!Array.isArray(page.events) || page.events.length > 64) {
+      if (page.events.length > this.pageLimit) {
         this.fail(bindingId, "events");
         return this.view(bindingId);
       }
       const evidence = [];
+      const known = new Set(entry.evidence.map((item) => item.evidenceRef));
+      let previous = entry.evidence.length === 0 ? snapshot.firstAvailableSequence - 1 : entry.evidence.at(-1).sequence;
       for (const event of page.events) {
-        const item = evidenceView(event, bindingId);
-        if (!item) {
+        const item = evidenceView(event, bindingId, entry.streamGeneration);
+        if (!item || known.has(item.evidenceRef) || item.sequence !== previous + 1 || item.sequence < snapshot.firstAvailableSequence || item.sequence > snapshot.latestSequence) {
           this.fail(bindingId, "events");
           return this.view(bindingId);
         }
+        known.add(item.evidenceRef);
+        previous = item.sequence;
         evidence.push(item);
       }
       if (snapshot.streamGeneration !== entry.streamGeneration) {
@@ -109,6 +126,8 @@ class WorkerConsumer {
       entry.turn = snapshot.turn;
       entry.turnRef = snapshot.turnRef;
       entry.rebindRequired = snapshot.rebindRequired;
+      entry.firstAvailableSequence = snapshot.firstAvailableSequence;
+      entry.latestSequence = snapshot.latestSequence;
       entry.evidence = [...entry.evidence, ...evidence].slice(-64);
       entry.cursor = page.nextCursor;
       entry.polls += 1;
@@ -129,16 +148,20 @@ class WorkerConsumer {
     this.requireBinding(bindingId);
     if (!UUID.test(evidenceRef)) throw new Error("WORKER_CONSUMER_REFERENCE");
     const body = await this.call(TOOLS[3], { bindingId, evidenceRef });
-    if (!body || body.ok !== true) {
+    if (!this.acceptResult(TOOLS[3], body)) {
+      return { bindingId, disposition: "fail_closed", reason: "unavailable" };
+    }
+    if (body.ok !== true) {
       return {
         bindingId,
-        disposition: body?.status === "WORKER_EVIDENCE_EXPIRED" ? "expired" : "fail_closed",
-        reason: body?.status === "WORKER_EVIDENCE_EXPIRED" ? "expired" : "unavailable",
+        disposition: body.status === "WORKER_EVIDENCE_EXPIRED" ? "expired" : "fail_closed",
+        reason: body.status === "WORKER_EVIDENCE_EXPIRED" ? "expired" : "unavailable",
       };
     }
-    const item = evidenceView(body.event, bindingId);
-    if (!item || item.evidenceRef !== evidenceRef) {
-      this.fail(bindingId, "events");
+    const entry = this.sessions.get(bindingId);
+    const item = evidenceView(body.event, bindingId, entry?.streamGeneration);
+    if (!item || item.evidenceRef !== evidenceRef || (entry && (item.sequence < entry.firstAvailableSequence || item.sequence > entry.latestSequence))) {
+      if (entry) this.fail(bindingId, "events");
       return this.view(bindingId);
     }
     return { bindingId, disposition: "observed", evidence: item };
@@ -167,10 +190,11 @@ class WorkerConsumer {
     const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
     let parsed;
     try { parsed = JSON.parse(readFileSync(fd, "utf8")); } catch { throw new Error("WORKER_CONSUMER_RECOVERY"); } finally { closeSync(fd); }
-    if (parsed?.schema !== "cmcp.worker-consumer/v1" || parsed.facadeCommit !== FACADE_COMMIT || parsed.schemaSha256 !== FACADE_SCHEMA_SHA256 || parsed.scope !== this.scope || !parsed.sessions) {
+    if (forbidden(parsed) || parsed?.schema !== "cmcp.worker-consumer/v1" || parsed.facadeCommit !== FACADE_COMMIT || parsed.schemaSha256 !== FACADE_SCHEMA_SHA256 || parsed.scope !== this.scope || !parsed.sessions) {
       throw new Error("WORKER_CONSUMER_RECOVERY");
     }
-    this.closed = typeof parsed.closed === "string" ? parsed.closed : null;
+    if (!(parsed.closed === null || (typeof parsed.closed === "string" && parsed.closed.length <= 64))) throw new Error("WORKER_CONSUMER_RECOVERY");
+    this.closed = parsed.closed;
     this.sessions = new Map();
     for (const record of Object.values(parsed.sessions)) {
       const restored = acceptStored(record);
@@ -215,6 +239,10 @@ class WorkerConsumer {
     }
   }
 
+  acceptResult(tool, value) {
+    return matches(this.results.get(tool), value);
+  }
+
   requireBinding(bindingId) {
     if (!UUID.test(bindingId)) throw new Error("WORKER_CONSUMER_REFERENCE");
   }
@@ -225,6 +253,8 @@ class WorkerConsumer {
     entry.disposition = "fail_closed";
     entry.reason = reason;
     entry.cursor = null;
+    entry.turn = "unknown";
+    entry.turnRef = null;
     this.save();
   }
 
@@ -256,6 +286,30 @@ function assertContract(contract) {
   }
 }
 
+function loadPinnedSchema(schemaPath) {
+  if (typeof schemaPath !== "string" || schemaPath.length === 0) throw new Error("WORKER_CONSUMER_CONTRACT");
+  const stat = lstatSync(schemaPath);
+  if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink > 1) throw new Error("WORKER_CONSUMER_LINK");
+  assertOwner(stat);
+  const fd = openSync(schemaPath, constants.O_RDONLY | constants.O_NOFOLLOW);
+  let bytes;
+  try { bytes = readFileSync(fd); } finally { closeSync(fd); }
+  if (createHash("sha256").update(bytes).digest("hex") !== FACADE_SCHEMA_SHA256) throw new Error("WORKER_CONSUMER_CONTRACT");
+  let parsed;
+  try { parsed = JSON.parse(bytes.toString("utf8")); } catch { throw new Error("WORKER_CONSUMER_CONTRACT"); }
+  if (parsed.schema !== "cmcp.worker-facade-schema/v1" || parsed.source !== FACADE_SOURCE || !Array.isArray(parsed.tools) || parsed.tools.length !== TOOLS.length) {
+    throw new Error("WORKER_CONSUMER_CONTRACT");
+  }
+  const results = new Map();
+  for (const [index, tool] of parsed.tools.entries()) {
+    if (tool.name !== TOOLS[index] || tool.outputSchema?.additionalProperties !== false || !tool.outputSchema.properties?.result) {
+      throw new Error("WORKER_CONSUMER_CONTRACT");
+    }
+    results.set(tool.name, tool.outputSchema.properties.result);
+  }
+  return results;
+}
+
 function assertOwner(stat) {
   const uid = process.getuid?.();
   if (uid === undefined || stat.uid !== uid || (stat.mode & 0o022) !== 0) throw new Error("WORKER_CONSUMER_MODE");
@@ -268,8 +322,11 @@ function acceptStored(record) {
   if (!Array.isArray(record.evidence) || record.evidence.length > 64) return null;
   if (!(record.reason === null || (typeof record.reason === "string" && record.reason.length <= 64))) return null;
   if (!(Number.isInteger(record.polls) && record.polls >= 0 && record.polls <= 1000)) return null;
+  let previous = null;
   for (const item of record.evidence) {
-    if (!item || forbidden(item) || !UUID.test(item.evidenceRef) || !KIND.has(item.kind) || !Number.isInteger(item.sequence)) return null;
+    if (!item || forbidden(item) || !UUID.test(item.evidenceRef) || !KIND.has(item.kind) || !Number.isSafeInteger(item.sequence)) return null;
+    if (item.sequence < 1 || item.sequence > SEQUENCE_MAX || (previous !== null && item.sequence !== previous + 1)) return null;
+    previous = item.sequence;
   }
   const snapshot = acceptSnapshot({
     bindingId: record.bindingId,
@@ -277,24 +334,34 @@ function acceptStored(record) {
     sessionRef: record.sessionRef,
     provider: record.provider,
     transport: record.transport,
+    firstAvailableSequence: record.firstAvailableSequence,
+    latestSequence: record.latestSequence,
     state: {
       process: record.process, session: record.session, turn: record.turn,
       turnRef: record.turnRef, rebindRequired: record.rebindRequired,
+      lastObservedAt: 1, processObservedAt: 1, sessionObservedAt: 1, turnObservedAt: 1,
     },
   });
   if (!snapshot) return null;
+  const failed = record.disposition === "fail_closed";
   return {
     ...snapshot,
-    cursor: record.cursor,
+    cursor: failed ? null : record.cursor,
     disposition: record.disposition,
     reason: record.reason,
-    evidence: record.evidence.map((item) => ({ evidenceRef: item.evidenceRef, kind: item.kind, sequence: item.sequence })),
+    evidence: record.evidence.map(copyEvidence),
     polls: record.polls,
+    turn: failed ? "unknown" : snapshot.turn,
+    turnRef: failed ? null : snapshot.turnRef,
   };
 }
 
 function blank(record) {
   return { ...record, cursor: null, disposition: "observed", reason: null, evidence: [], polls: 0 };
+}
+
+function copyEvidence(item) {
+  return { evidenceRef: item.evidenceRef, kind: item.kind, sequence: item.sequence };
 }
 
 function acceptSnapshot(snapshot) {
@@ -305,6 +372,8 @@ function acceptSnapshot(snapshot) {
   if (!(state.turnRef === null || UUID.test(state.turnRef))) return null;
   if (!["codex", "grok", "chatgpt", "muse", "unknown"].includes(snapshot.provider)) return null;
   if (!["cli", "browser", "unknown"].includes(snapshot.transport)) return null;
+  if (!Number.isInteger(snapshot.firstAvailableSequence) || snapshot.firstAvailableSequence < 1 || snapshot.firstAvailableSequence > SEQUENCE_MAX) return null;
+  if (!Number.isInteger(snapshot.latestSequence) || snapshot.latestSequence < 0 || snapshot.latestSequence > SEQUENCE_MAX + 1) return null;
   return {
     bindingId: snapshot.bindingId,
     streamGeneration: snapshot.streamGeneration,
@@ -316,14 +385,16 @@ function acceptSnapshot(snapshot) {
     turn: state.turn,
     turnRef: state.turnRef,
     rebindRequired: state.rebindRequired,
+    firstAvailableSequence: snapshot.firstAvailableSequence,
+    latestSequence: snapshot.latestSequence,
   };
 }
 
-function evidenceView(event, bindingId) {
+function evidenceView(event, bindingId, streamGeneration) {
   const observation = event?.observation;
   if (!event || !observation || forbidden(event) || forbidden(observation)) return null;
-  if (!UUID.test(event.evidenceRef) || observation.bindingId !== bindingId || !KIND.has(observation.kind)) return null;
-  if (!Number.isInteger(observation.sequence) || observation.sequence < 1) return null;
+  if (!UUID.test(event.evidenceRef) || observation.bindingId !== bindingId || observation.streamGeneration !== streamGeneration || !KIND.has(observation.kind)) return null;
+  if (!Number.isSafeInteger(observation.sequence) || observation.sequence < 1 || observation.sequence > SEQUENCE_MAX) return null;
   return { evidenceRef: event.evidenceRef, kind: observation.kind, sequence: observation.sequence };
 }
 
@@ -335,16 +406,60 @@ function forbidden(value, depth = 0) {
   return false;
 }
 
+function matches(schema, value) {
+  if (!schema || typeof schema !== "object") return false;
+  if (Array.isArray(schema.anyOf)) return schema.anyOf.some((branch) => matches(branch, value));
+  if (Array.isArray(schema.oneOf)) return schema.oneOf.filter((branch) => matches(branch, value)).length === 1;
+  if (Object.hasOwn(schema, "const") && value !== schema.const) return false;
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) return false;
+  if (Array.isArray(schema.type)) {
+    const { anyOf, oneOf, type, ...rest } = schema;
+    return type.some((item) => matches({ ...rest, type: item }, value));
+  }
+  if (schema.type === "object") {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+    const properties = schema.properties ?? {};
+    const keys = Object.keys(value);
+    if (schema.additionalProperties === false && keys.some((key) => !Object.hasOwn(properties, key))) return false;
+    if ((schema.required ?? []).some((key) => !Object.hasOwn(value, key))) return false;
+    return keys.every((key) => !Object.hasOwn(properties, key) || matches(properties[key], value[key]));
+  }
+  if (schema.type === "array") {
+    if (!Array.isArray(value)) return false;
+    if (Number.isInteger(schema.maxItems) && value.length > schema.maxItems) return false;
+    if (Number.isInteger(schema.minItems) && value.length < schema.minItems) return false;
+    return !schema.items || value.every((item) => matches(schema.items, item));
+  }
+  if (schema.type === "string") {
+    if (typeof value !== "string") return false;
+    if (Number.isInteger(schema.minLength) && value.length < schema.minLength) return false;
+    if (Number.isInteger(schema.maxLength) && value.length > schema.maxLength) return false;
+    if (typeof schema.pattern === "string" && !new RegExp(schema.pattern).test(value)) return false;
+    return true;
+  }
+  if (schema.type === "integer") {
+    if (!Number.isInteger(value)) return false;
+    if (typeof schema.minimum === "number" && value < schema.minimum) return false;
+    if (typeof schema.maximum === "number" && value > schema.maximum) return false;
+    return true;
+  }
+  if (schema.type === "number") return typeof value === "number" && Number.isFinite(value);
+  if (schema.type === "boolean") return typeof value === "boolean";
+  if (schema.type === "null") return value === null;
+  return false;
+}
+
 function publicSession(session) {
+  const failed = session.disposition === "fail_closed";
   return {
     bindingId: session.bindingId,
     disposition: session.disposition,
     reason: session.reason,
-    cursor: session.cursor,
+    cursor: failed ? null : session.cursor,
     process: session.process,
     session: session.session,
-    turn: session.turn,
-    turnRef: session.turnRef,
+    turn: failed ? "unknown" : session.turn,
+    turnRef: failed ? null : session.turnRef,
     rebindRequired: session.rebindRequired,
     evidence: session.evidence,
   };

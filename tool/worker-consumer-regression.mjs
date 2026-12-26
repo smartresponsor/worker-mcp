@@ -15,9 +15,9 @@ const contract = {
 const canary = "CANARY-SECRET-VALUE";
 const id = () => randomUUID();
 const bindingId = id();
-const generation = id();
 const sessionRef = id();
 const turnRef = id();
+let generation = id();
 
 function snapshot(overrides = {}) {
   return {
@@ -26,12 +26,20 @@ function snapshot(overrides = {}) {
       process: "alive", session: "bound", turn: "running", turnRef, rebindRequired: false,
       lastObservedAt: 1, processObservedAt: 1, sessionObservedAt: 1, turnObservedAt: 1,
     },
-    firstAvailableSequence: 1, latestSequence: 1,
+    firstAvailableSequence: 1, latestSequence: 8,
     ...overrides,
   };
 }
-function event(sequence, kind = "turn.progress") {
-  return { evidenceRef: id(), observation: { bindingId, kind, sequence, version: 1 } };
+function event(sequence, kind = "turn.progress", overrides = {}) {
+  const observation = {
+    version: 1, eventId: id(), sequence, streamGeneration: generation, bindingId, observedAt: 1,
+    provider: "codex", transport: "cli", sessionRef, confidence: "explicit", kind, ...overrides,
+  };
+  if (kind === "process.observed" || kind === "session.observed") observation.state ??= kind === "process.observed" ? "alive" : "bound";
+  else if (kind === "diagnostic") observation.reasonCode ??= "gap";
+  else observation.turnRef ??= turnRef;
+  if (kind === "turn.settled") observation.proof ??= "structured_terminal";
+  return { evidenceRef: id(), observation };
 }
 
 assert.throws(() => openWorkerConsumer({ facade: { call() {} }, scope: "owner-A", contract: { ...contract, commit: "0".repeat(40) } }), /WORKER_CONSUMER_CONTRACT/);
@@ -49,16 +57,28 @@ const facade = { call(tool, args) {
     if (phase === "secret") return { ok: true, sessions: [{ ...snapshot(), text: canary }] };
     if (phase === "rebind") return { ok: true, sessions: [snapshot({ state: { ...snapshot().state, rebindRequired: true } })] };
     if (phase === "missing") return { ok: true, sessions: [] };
+    if (phase === "duplicate") return { ok: true, sessions: [snapshot(), snapshot()] };
+    if (phase === "rotate") {
+      generation = id();
+      return { ok: true, sessions: [snapshot()] };
+    }
     return { ok: true, sessions: [snapshot()] };
   }
   if (tool.endsWith("event.read")) {
+    const sequence = args.cursor ? 2 : 1;
     if (phase === "gap") return { ok: true, continuity: "gap", nextCursor: "gap-cursor", session: snapshot(), events: [] };
-    if (phase === "secret-event") return { ok: true, continuity: "continuous", nextCursor: "cursor-secret", session: snapshot(), events: [{ ...event(1), text: canary }] };
-    if (phase === "budget") return { ok: true, continuity: "continuous", nextCursor: `cursor-${args.cursor ?? "start"}`, session: snapshot({ state: { ...snapshot().state, turn: "running" } }), events: [event(args.cursor ? 2 : 1)] };
-    return { ok: true, continuity: "continuous", nextCursor: "cursor-1", session: snapshot({ state: { ...snapshot().state, turn: "settled" } }), events: [event(1, "turn.settled")] };
+    if (phase === "secret-event") return { ok: true, continuity: "continuous", nextCursor: "cursor-secret", session: snapshot(), events: [{ ...event(sequence), text: canary }] };
+    if (phase === "over-limit") return { ok: true, continuity: "continuous", nextCursor: "cursor-over", session: snapshot(), events: [event(1), event(2)] };
+    if (phase === "unordered") return { ok: true, continuity: "continuous", nextCursor: "cursor-unordered", session: snapshot(), events: [event(2), event(1)] };
+    if (phase === "hole") return { ok: true, continuity: "continuous", nextCursor: "cursor-hole", session: snapshot(), events: [event(1), event(3)] };
+    if (phase === "replay") return { ok: true, continuity: "continuous", nextCursor: "cursor-replay", session: snapshot(), events: [event(1)] };
+    if (phase === "foreign-generation") return { ok: true, continuity: "continuous", nextCursor: "cursor-foreign", session: snapshot(), events: [event(1, "turn.progress", { streamGeneration: id() })] };
+    if (phase === "budget") return { ok: true, continuity: "continuous", nextCursor: `cursor-${args.cursor ?? "start"}`, session: snapshot({ state: { ...snapshot().state, turn: "running" } }), events: [event(sequence)] };
+    return { ok: true, continuity: "continuous", nextCursor: "cursor-1", session: snapshot({ state: { ...snapshot().state, turn: "settled" } }), events: [event(sequence, "turn.settled")] };
   }
   if (tool.endsWith("evidence.get")) {
     if (phase === "expired") return { ok: false, status: "WORKER_EVIDENCE_EXPIRED" };
+    if (phase === "evidence-ok") return { ok: true, event: facade.fresh };
     return { ok: false, status: "WORKER_OBSERVATION_UNAVAILABLE" };
   }
   throw new Error("unexpected tool");
@@ -83,6 +103,7 @@ const continued = await recovered.poll(bindingId);
 assert.equal(calls.at(-1), "read_.worker.event.read");
 assert.equal(continued.turn, "settled");
 assert.equal(JSON.stringify(continued).includes("verified_complete"), false);
+assert.equal(JSON.stringify(continued).includes("structured_terminal"), false);
 const saved = readFileSync(join(directory, "consumer.json"), "utf8");
 assert.equal(saved.includes(canary), false);
 assert.equal(saved.includes(continued.cursor), true);
@@ -92,12 +113,39 @@ const gapped = await recovered.poll(bindingId);
 assert.equal(gapped.disposition, "fail_closed");
 assert.equal(gapped.reason, "gap");
 assert.equal(gapped.cursor, null);
-assert.equal(readFileSync(join(directory, "consumer.json"), "utf8").includes("gap-cursor"), false);
+assert.equal(gapped.turn, "unknown");
+assert.equal(gapped.turnRef, null);
+const gappedJournal = readFileSync(join(directory, "consumer.json"), "utf8");
+assert.equal(gappedJournal.includes("gap-cursor"), false);
+assert.equal(gappedJournal.includes('"turn":"settled"'), false);
+
+phase = "list";
+const kept = await recovered.refresh();
+assert.equal(kept.reason, null);
+assert.equal(kept.sessions[0].evidence.length, 2);
+const staleRef = kept.sessions[0].evidence[0].evidenceRef;
+phase = "rotate";
+const rotated = await recovered.refresh();
+assert.equal(rotated.sessions[0].evidence.length, 0);
+assert.equal(rotated.sessions[0].cursor, null);
+assert.equal(rotated.reason, null);
+assert.equal(readFileSync(join(directory, "consumer.json"), "utf8").includes(staleRef), false);
 
 phase = "unavailable";
 const denied = await openWorkerConsumer({ facade, scope: "owner-A", contract }).refresh();
 assert.equal(denied.disposition, "fail_closed");
 assert.equal(denied.sessions.length, 0);
+const outageDir = join(directory, "outage");
+mkdirSync(outageDir, { mode: 0o700 });
+phase = "unavailable";
+const outage = openWorkerConsumer({ facade, scope: "owner-G", directory: outageDir, contract });
+assert.equal((await outage.refresh()).reason, "unavailable");
+phase = "list";
+const healed = await openWorkerConsumer({ facade, scope: "owner-G", directory: outageDir, contract }).refresh();
+assert.equal(healed.disposition, "observed");
+assert.equal(healed.reason, null);
+assert.equal(healed.sessions[0].turn, "running");
+
 mkdirSync(join(directory, "secret"), { mode: 0o700 });
 phase = "secret";
 const rejected = await openWorkerConsumer({ facade, scope: "owner-B", directory: join(directory, "secret"), contract }).refresh();
@@ -111,6 +159,7 @@ await clean.refresh();
 phase = "secret-event";
 const hidden = await clean.poll(bindingId);
 assert.equal(hidden.disposition, "fail_closed");
+assert.equal(hidden.turn, "unknown");
 assert.equal(readFileSync(join(directory, "event", "consumer.json"), "utf8").includes(canary), false);
 
 phase = "rebind";
@@ -118,6 +167,7 @@ const rebound = await openWorkerConsumer({ facade, scope: "owner-D", contract })
 assert.equal(rebound.sessions[0].disposition, "fail_closed");
 assert.equal(rebound.sessions[0].reason, "rebind");
 assert.equal(rebound.sessions[0].cursor, null);
+assert.equal(rebound.sessions[0].turn, "unknown");
 
 phase = "list";
 const present = openWorkerConsumer({ facade, scope: "owner-E", contract });
@@ -126,6 +176,15 @@ phase = "missing";
 const gone = await present.refresh();
 assert.equal(gone.sessions[0].reason, "missing");
 assert.equal(gone.sessions[0].cursor, null);
+assert.equal(gone.sessions[0].turn, "unknown");
+
+phase = "duplicate";
+const duplicated = await openWorkerConsumer({ facade, scope: "owner-H", contract }).refresh();
+assert.equal(duplicated.disposition, "fail_closed");
+assert.equal(duplicated.reason, "snapshot");
+assert.equal(duplicated.sessions.length, 1);
+assert.equal(duplicated.sessions[0].disposition, "fail_closed");
+assert.equal(duplicated.sessions[0].evidence.length, 0);
 
 phase = "list";
 const reader = openWorkerConsumer({ facade, scope: "owner-F", contract });
@@ -134,21 +193,80 @@ phase = "expired";
 assert.equal((await reader.evidence(bindingId, id())).disposition, "expired");
 phase = "unavailable";
 assert.equal((await reader.evidence(bindingId, id())).disposition, "fail_closed");
+phase = "evidence-ok";
+const freshEvidence = event(1, "turn.progress");
+facade.fresh = freshEvidence;
+const shown = await reader.evidence(bindingId, freshEvidence.evidenceRef);
+assert.equal(shown.disposition, "observed");
+assert.equal(shown.evidence.evidenceRef, freshEvidence.evidenceRef);
+assert.equal(Object.hasOwn(shown.evidence, "proof"), false);
+
+const negative = openWorkerConsumer({ facade, scope: "owner-I", contract, maxPolls: 1, pageLimit: 1 });
+phase = "list";
+await negative.refresh();
+phase = "over-limit";
+const oversized = await negative.poll(bindingId);
+assert.equal(oversized.reason, "events");
+assert.equal(oversized.cursor, null);
+assert.equal(oversized.evidence.length, 0);
+assert.equal(oversized.turn, "unknown");
+
+const unorderedConsumer = openWorkerConsumer({ facade, scope: "owner-J", contract, maxPolls: 1, pageLimit: 2 });
+phase = "list";
+await unorderedConsumer.refresh();
+phase = "unordered";
+assert.equal((await unorderedConsumer.poll(bindingId)).reason, "events");
+phase = "list";
+const holeConsumer = openWorkerConsumer({ facade, scope: "owner-K", contract, maxPolls: 1, pageLimit: 2 });
+await holeConsumer.refresh();
+phase = "hole";
+assert.equal((await holeConsumer.poll(bindingId)).reason, "events");
+
+const replayConsumer = openWorkerConsumer({ facade, scope: "owner-L", contract, maxPolls: 1, pageLimit: 1 });
+phase = "list";
+await replayConsumer.refresh();
+phase = "budget";
+const firstPage = await replayConsumer.poll(bindingId);
+assert.equal(firstPage.evidence.length, 1);
+phase = "replay";
+const replayed = await replayConsumer.poll(bindingId);
+assert.equal(replayed.reason, "events");
+assert.equal(replayed.cursor, null);
+assert.equal(replayed.evidence.length, 1);
+assert.equal(replayed.turn, "unknown");
+
+const foreign = openWorkerConsumer({ facade, scope: "owner-M", contract, maxPolls: 1, pageLimit: 1 });
+phase = "list";
+await foreign.refresh();
+phase = "foreign-generation";
+const foreignPage = await foreign.poll(bindingId);
+assert.equal(foreignPage.reason, "events");
+assert.equal(foreignPage.evidence.length, 0);
+assert.equal(foreignPage.cursor, null);
 
 const linked = join(directory, "consumer-link.json");
 linkSync(join(directory, "consumer.json"), linked);
 assert.throws(() => openWorkerConsumer({ facade, scope: "owner-A", directory, contract }), /WORKER_CONSUMER_LINK/);
 rmSync(linked);
 const openMode = join(tmpdir(), `worker-consumer-open-${id()}`);
-const previous = process.umask(0);
+const previousUmask = process.umask(0);
 mkdirSync(openMode, { mode: 0o707 });
-process.umask(previous);
+process.umask(previousUmask);
 assert.throws(() => openWorkerConsumer({ facade, scope: "owner-A", directory: openMode, contract }), /WORKER_CONSUMER_MODE/);
 const real = join(tmpdir(), `worker-consumer-real-${id()}`);
 mkdirSync(real, { mode: 0o700 });
 const alias = join(tmpdir(), `worker-consumer-alias-${id()}`);
 symlinkSync(real, alias);
 assert.throws(() => openWorkerConsumer({ facade, scope: "owner-A", directory: alias, contract }), /WORKER_CONSUMER_LINK/);
+
+const metadataDir = join(tmpdir(), `worker-consumer-schema-${id()}`);
+mkdirSync(metadataDir, { mode: 0o700 });
+const metadataSchema = join(metadataDir, "schema.json");
+writeFileSync(metadataSchema, `{"schema":"cmcp.worker-facade-schema/v1","source":"${FACADE_SOURCE}"}\n`, { mode: 0o600 });
+assert.throws(() => openWorkerConsumer({ facade, scope: "owner-A", contract, schemaPath: metadataSchema }), /WORKER_CONSUMER_CONTRACT/);
+const schemaAlias = join(metadataDir, "schema-link.json");
+symlinkSync(new URL("../schema/worker-observation-tools.json", import.meta.url), schemaAlias);
+assert.throws(() => openWorkerConsumer({ facade, scope: "owner-A", contract, schemaPath: schemaAlias }), /WORKER_CONSUMER_LINK/);
 
 const source = readFileSync(new URL("../src/consumer.js", import.meta.url), "utf8");
 for (const marker of ["adaptNativeRecord", "exec --json", "verified_complete:", "child_process"]) {
@@ -162,9 +280,22 @@ const tampered = JSON.parse(readFileSync(join(directory, "consumer.json"), "utf8
 tampered.sessions[bindingId].text = canary;
 writeFileSync(join(tamperedDir, "consumer.json"), JSON.stringify(tampered), { mode: 0o600 });
 assert.throws(() => openWorkerConsumer({ facade, scope: "owner-A", directory: tamperedDir, contract }), /WORKER_CONSUMER_RECOVERY/);
-tampered.sessions[bindingId].text = undefined;
 const drifted = JSON.parse(readFileSync(join(directory, "consumer.json"), "utf8"));
 drifted.schemaSha256 = "0".repeat(64);
 writeFileSync(join(tamperedDir, "consumer.json"), JSON.stringify(drifted), { mode: 0o600 });
 assert.throws(() => openWorkerConsumer({ facade, scope: "owner-A", directory: tamperedDir, contract }), /WORKER_CONSUMER_RECOVERY/);
+const forged = JSON.parse(readFileSync(join(directory, "consumer.json"), "utf8"));
+forged.sessions[bindingId].disposition = "fail_closed";
+forged.sessions[bindingId].turn = "settled";
+forged.sessions[bindingId].turnRef = turnRef;
+forged.sessions[bindingId].cursor = "forged-cursor";
+forged.sessions[bindingId].evidence = [forged.sessions[bindingId].evidence?.[0] ?? { evidenceRef: id(), kind: "turn.settled", sequence: 1 }, { evidenceRef: id(), kind: "turn.progress", sequence: 3 }].filter(Boolean);
+writeFileSync(join(tamperedDir, "consumer.json"), JSON.stringify(forged), { mode: 0o600 });
+assert.throws(() => openWorkerConsumer({ facade, scope: "owner-A", directory: tamperedDir, contract }), /WORKER_CONSUMER_RECOVERY/);
+forged.sessions[bindingId].evidence = [{ evidenceRef: id(), kind: "turn.settled", sequence: 1 }];
+writeFileSync(join(tamperedDir, "consumer.json"), JSON.stringify(forged), { mode: 0o600 });
+const normalized = openWorkerConsumer({ facade, scope: "owner-A", directory: tamperedDir, contract });
+assert.equal(normalized.view(bindingId).disposition, "fail_closed");
+assert.equal(normalized.view(bindingId).turn, "unknown");
+assert.equal(normalized.view(bindingId).cursor, null);
 console.log("WORKER_MCP_M4_PASS");
