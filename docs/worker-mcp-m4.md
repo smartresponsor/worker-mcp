@@ -14,3 +14,18 @@ A stored cursor is reused after restart only for the same stream generation and 
 `shadowHandoff(bindingId, { taskRef, turnRef, budget })` assembles the Looping shadow envelope (`cmcp.worker-shadow-handoff/v1`) from the consumer's own public view: correlated task/binding/session/turn identity, the worker view unchanged, and the bounded poll budget (consumer defaults unless overridden). It is a pure projection — no transport, no facade call, no dispatch, no completion claim — and it refuses a missing session, a mismatched turn reference, or an out-of-range budget instead of emitting an invalid envelope. Delivery belongs to the caller, for example writing the envelope to a file that Looping reads with `chatgpt-loop:worker-shadow`. A fail-closed session still produces a valid envelope with unknown turn and no evidence, so Looping can project the deterministic refresh recovery.
 
 Run `npm test` from this checkout. No live facade or provider is contacted.
+
+## MCP client transport (step D)
+
+`createMcpFacadeTransport({ endpoint, bearerToken, timeoutMs })` in
+`src/mcp-transport.js` speaks Streamable HTTP JSON-RPC to a Console shadow
+endpoint and exposes the same `facade.call` surface the consumer consumes.
+Only the four canonical read tools can be called; anything else is refused
+before a request. Plain HTTP is loopback-only, URL credentials are refused,
+the bearer token is caller-injected and never appears in errors, and both
+JSON and SSE response framing are accepted. Transport failures throw typed
+`WORKER_TRANSPORT_*` errors, which the consumer converts to fail-closed.
+Pointing this at a live Console profile remains owner-qualified deployment;
+no endpoint is contacted by the regression suite beyond a local fake.
+
+Run `npm run test:transport`.

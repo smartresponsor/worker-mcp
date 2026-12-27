@@ -4,6 +4,7 @@
   "type": "module",
   "version": "0.0.0",
   "scripts": {
-    "test": "node tool/worker-consumer-regression.mjs"
+    "test": "node tool/worker-consumer-regression.mjs",
+    "test:transport": "node tool/worker-transport-regression.mjs"
   }
 }
