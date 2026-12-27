@@ -151,6 +151,7 @@ assert.deepEqual(handoff.worker, recovered.view(bindingId));
 assert.ok(handoff.worker.evidence.some(item => item.turnRef === turnRef));
 assert.deepEqual(handoff.budget, { max_polls: 1, page_limit: 1, polls_used: 1 });
 assert.equal(JSON.stringify(handoff).includes("verified_complete"), false);
+if (process.env.WORKER_SHADOW_FIXTURE) writeFileSync(process.env.WORKER_SHADOW_FIXTURE, JSON.stringify(handoff), { mode: 0o600 });
 assert.throws(() => recovered.shadowHandoff(bindingId, { taskRef: "task-546", turnRef: id() }), /WORKER_CONSUMER_HANDOFF/);
 assert.throws(() => recovered.shadowHandoff(id(), { taskRef: "task-546" }), /WORKER_CONSUMER_HANDOFF/);
 assert.throws(() => recovered.shadowHandoff(bindingId, { taskRef: "x".repeat(129) }), /WORKER_CONSUMER_HANDOFF/);
