@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 export const FACADE_COMMIT = "f28504b04aff8e326ceb89954aa183672be1fdd7";
 export const FACADE_SCHEMA_SHA256 = "f4ad3331c2b8a253f0a3e27e6e1403fbafec0d42bd1efd43a23fc1ebd9c7d36b";
 export const FACADE_SOURCE = "63bf5a54eda9f22f350d5062c9cfd49adb5ffbfb";
+export const SHADOW_HANDOFF_SCHEMA = "cmcp.worker-shadow-handoff/v1";
 export const TOOLS = Object.freeze([
   "read_.worker.session.list",
   "read_.worker.session.status",
@@ -175,6 +176,43 @@ class WorkerConsumer {
       return this.view(bindingId);
     }
     return { bindingId, disposition: "observed", evidence: item };
+  }
+
+  /** Assemble the Looping shadow handoff envelope for one session from the
+   * consumer's own public view. This is a pure projection: it opens no
+   * transport, calls no facade tool, dispatches nothing and records no task
+   * completion. The caller owns delivery (for example writing the envelope
+   * to a file that Looping reads on stdin). Identity is correlated here so
+   * a mismatched task/turn never leaves Worker MCP as a valid envelope. */
+  shadowHandoff(bindingId, { taskRef, turnRef = null, budget = {} } = {}) {
+    this.requireBinding(bindingId);
+    if (!taskRef || typeof taskRef !== "string" || taskRef.length > 128) throw new Error("WORKER_CONSUMER_HANDOFF");
+    if (turnRef !== null && !UUID.test(turnRef)) throw new Error("WORKER_CONSUMER_HANDOFF");
+    const entry = this.sessions.get(bindingId);
+    if (!entry) throw new Error("WORKER_CONSUMER_HANDOFF");
+    const worker = publicSession(entry);
+    if (turnRef !== null && worker.turnRef !== null && turnRef.toLowerCase() !== worker.turnRef.toLowerCase()) {
+      throw new Error("WORKER_CONSUMER_HANDOFF");
+    }
+    const maxPolls = budget.maxPolls ?? this.maxPolls;
+    const pageLimit = budget.pageLimit ?? this.pageLimit;
+    const pollsUsed = budget.pollsUsed ?? entry.polls;
+    if (!Number.isInteger(maxPolls) || maxPolls < 1 || maxPolls > 8
+      || !Number.isInteger(pageLimit) || pageLimit < 1 || pageLimit > 64
+      || !Number.isInteger(pollsUsed) || pollsUsed < 0) {
+      throw new Error("WORKER_CONSUMER_HANDOFF");
+    }
+    return {
+      schema: SHADOW_HANDOFF_SCHEMA,
+      task: {
+        task_ref: taskRef,
+        binding_id: bindingId,
+        session_ref: worker.sessionRef,
+        turn_ref: turnRef ?? worker.turnRef,
+      },
+      worker,
+      budget: { max_polls: maxPolls, page_limit: pageLimit, polls_used: pollsUsed },
+    };
   }
 
   view(bindingId) {

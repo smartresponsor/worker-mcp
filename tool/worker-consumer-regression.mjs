@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { linkSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FACADE_COMMIT, FACADE_SCHEMA_SHA256, FACADE_SOURCE, TOOLS, openWorkerConsumer } from "../src/consumer.js";
+import { FACADE_COMMIT, FACADE_SCHEMA_SHA256, FACADE_SOURCE, SHADOW_HANDOFF_SCHEMA, TOOLS, openWorkerConsumer } from "../src/consumer.js";
 
 const contract = {
   commit: FACADE_COMMIT,
@@ -144,6 +144,16 @@ assert.equal(repolled.turn, "settled");
 assert.equal(repolled.evidence.length, 1);
 assert.equal(repolled.evidence[0].sequence, 1);
 const staleRef = repolled.evidence[0].evidenceRef;
+const handoff = recovered.shadowHandoff(bindingId, { taskRef: "task-546", turnRef });
+assert.equal(handoff.schema, SHADOW_HANDOFF_SCHEMA);
+assert.deepEqual(handoff.task, { task_ref: "task-546", binding_id: bindingId, session_ref: sessionRef, turn_ref: turnRef });
+assert.deepEqual(handoff.worker, recovered.view(bindingId));
+assert.deepEqual(handoff.budget, { max_polls: 1, page_limit: 1, polls_used: 1 });
+assert.equal(JSON.stringify(handoff).includes("verified_complete"), false);
+assert.throws(() => recovered.shadowHandoff(bindingId, { taskRef: "task-546", turnRef: id() }), /WORKER_CONSUMER_HANDOFF/);
+assert.throws(() => recovered.shadowHandoff(id(), { taskRef: "task-546" }), /WORKER_CONSUMER_HANDOFF/);
+assert.throws(() => recovered.shadowHandoff(bindingId, { taskRef: "x".repeat(129) }), /WORKER_CONSUMER_HANDOFF/);
+assert.throws(() => recovered.shadowHandoff(bindingId, { taskRef: "task-546", budget: { maxPolls: 99 } }), /WORKER_CONSUMER_HANDOFF/);
 phase = "rotate";
 const rotated = await recovered.refresh();
 assert.equal(rotated.sessions[0].evidence.length, 0);
@@ -260,6 +270,13 @@ const closedEvidence = await replayConsumer.evidence(bindingId, facade.fresh.evi
 assert.equal(closedEvidence.disposition, "fail_closed");
 assert.equal(closedEvidence.evidence.length, 0);
 assert.equal(calls.length, callsBeforeClosedEvidence);
+const closedHandoff = replayConsumer.shadowHandoff(bindingId, { taskRef: "task-546", turnRef });
+assert.equal(closedHandoff.worker.disposition, "fail_closed");
+assert.equal(closedHandoff.worker.turn, "unknown");
+assert.equal(closedHandoff.worker.turnRef, null);
+assert.equal(closedHandoff.worker.evidence.length, 0);
+assert.equal(closedHandoff.task.turn_ref, turnRef);
+assert.equal(closedHandoff.task.session_ref, sessionRef);
 assert.equal(replayed.turn, "unknown");
 
 const foreign = openWorkerConsumer({ facade, scope: "owner-M", contract, maxPolls: 1, pageLimit: 1 });
