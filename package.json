@@ -1,0 +1,9 @@
+{
+  "name": "worker-mcp",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "scripts": {
+    "test": "node tool/worker-consumer-regression.mjs"
+  }
+}

@@ -1,0 +1,3488 @@
+{
+  "schema": "cmcp.worker-facade-schema/v1",
+  "source": "63bf5a54eda9f22f350d5062c9cfd49adb5ffbfb",
+  "contract": "src/Infrastructure/Worker/worker-observation-contract.ts",
+  "tools": [
+    {
+      "name": "read_.worker.session.list",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": false
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "WORKER_OBSERVATION_UNAVAILABLE"
+                  }
+                },
+                "required": [
+                  "ok",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "sessions": {
+                    "maxItems": 128,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "bindingId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "streamGeneration": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sessionRef": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "codex",
+                            "grok",
+                            "chatgpt",
+                            "muse",
+                            "unknown"
+                          ]
+                        },
+                        "transport": {
+                          "type": "string",
+                          "enum": [
+                            "cli",
+                            "browser",
+                            "unknown"
+                          ]
+                        },
+                        "state": {
+                          "type": "object",
+                          "properties": {
+                            "process": {
+                              "type": "string",
+                              "enum": [
+                                "alive",
+                                "exited",
+                                "absent",
+                                "reused",
+                                "unknown"
+                              ]
+                            },
+                            "session": {
+                              "type": "string",
+                              "enum": [
+                                "bound",
+                                "disconnected",
+                                "auth_required",
+                                "unsupported",
+                                "unknown"
+                              ]
+                            },
+                            "turn": {
+                              "type": "string",
+                              "enum": [
+                                "not_observed",
+                                "running",
+                                "waiting_input",
+                                "waiting_approval",
+                                "rate_limited",
+                                "settled",
+                                "interrupted",
+                                "failed",
+                                "unsupported",
+                                "unknown"
+                              ]
+                            },
+                            "turnRef": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "lastObservedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "processObservedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "sessionObservedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "turnObservedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "rebindRequired": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "process",
+                            "session",
+                            "turn",
+                            "turnRef",
+                            "lastObservedAt",
+                            "processObservedAt",
+                            "sessionObservedAt",
+                            "turnObservedAt",
+                            "rebindRequired"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "firstAvailableSequence": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740990
+                        },
+                        "latestSequence": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "bindingId",
+                        "streamGeneration",
+                        "sessionRef",
+                        "provider",
+                        "transport",
+                        "state",
+                        "firstAvailableSequence",
+                        "latestSequence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "ok",
+                  "sessions"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_.worker.session.status",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bindingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "bindingId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": false
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "WORKER_OBSERVATION_UNAVAILABLE"
+                  }
+                },
+                "required": [
+                  "ok",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "session": {
+                    "type": "object",
+                    "properties": {
+                      "bindingId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "streamGeneration": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "sessionRef": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "provider": {
+                        "type": "string",
+                        "enum": [
+                          "codex",
+                          "grok",
+                          "chatgpt",
+                          "muse",
+                          "unknown"
+                        ]
+                      },
+                      "transport": {
+                        "type": "string",
+                        "enum": [
+                          "cli",
+                          "browser",
+                          "unknown"
+                        ]
+                      },
+                      "state": {
+                        "type": "object",
+                        "properties": {
+                          "process": {
+                            "type": "string",
+                            "enum": [
+                              "alive",
+                              "exited",
+                              "absent",
+                              "reused",
+                              "unknown"
+                            ]
+                          },
+                          "session": {
+                            "type": "string",
+                            "enum": [
+                              "bound",
+                              "disconnected",
+                              "auth_required",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "turn": {
+                            "type": "string",
+                            "enum": [
+                              "not_observed",
+                              "running",
+                              "waiting_input",
+                              "waiting_approval",
+                              "rate_limited",
+                              "settled",
+                              "interrupted",
+                              "failed",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "turnRef": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "lastObservedAt": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "processObservedAt": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sessionObservedAt": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "turnObservedAt": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rebindRequired": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "process",
+                          "session",
+                          "turn",
+                          "turnRef",
+                          "lastObservedAt",
+                          "processObservedAt",
+                          "sessionObservedAt",
+                          "turnObservedAt",
+                          "rebindRequired"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "firstAvailableSequence": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740990
+                      },
+                      "latestSequence": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "bindingId",
+                      "streamGeneration",
+                      "sessionRef",
+                      "provider",
+                      "transport",
+                      "state",
+                      "firstAvailableSequence",
+                      "latestSequence"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "ok",
+                  "session"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_.worker.event.read",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bindingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "default": 32,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          }
+        },
+        "required": [
+          "bindingId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": false
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "WORKER_OBSERVATION_UNAVAILABLE"
+                  }
+                },
+                "required": [
+                  "ok",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "session": {
+                    "type": "object",
+                    "properties": {
+                      "bindingId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "streamGeneration": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "sessionRef": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "provider": {
+                        "type": "string",
+                        "enum": [
+                          "codex",
+                          "grok",
+                          "chatgpt",
+                          "muse",
+                          "unknown"
+                        ]
+                      },
+                      "transport": {
+                        "type": "string",
+                        "enum": [
+                          "cli",
+                          "browser",
+                          "unknown"
+                        ]
+                      },
+                      "state": {
+                        "type": "object",
+                        "properties": {
+                          "process": {
+                            "type": "string",
+                            "enum": [
+                              "alive",
+                              "exited",
+                              "absent",
+                              "reused",
+                              "unknown"
+                            ]
+                          },
+                          "session": {
+                            "type": "string",
+                            "enum": [
+                              "bound",
+                              "disconnected",
+                              "auth_required",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "turn": {
+                            "type": "string",
+                            "enum": [
+                              "not_observed",
+                              "running",
+                              "waiting_input",
+                              "waiting_approval",
+                              "rate_limited",
+                              "settled",
+                              "interrupted",
+                              "failed",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "turnRef": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "lastObservedAt": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "processObservedAt": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sessionObservedAt": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "turnObservedAt": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "rebindRequired": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "process",
+                          "session",
+                          "turn",
+                          "turnRef",
+                          "lastObservedAt",
+                          "processObservedAt",
+                          "sessionObservedAt",
+                          "turnObservedAt",
+                          "rebindRequired"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "firstAvailableSequence": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740990
+                      },
+                      "latestSequence": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "bindingId",
+                      "streamGeneration",
+                      "sessionRef",
+                      "provider",
+                      "transport",
+                      "state",
+                      "firstAvailableSequence",
+                      "latestSequence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "events": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "observation": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "process.observed"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "alive",
+                                    "exited",
+                                    "absent",
+                                    "reused",
+                                    "unknown"
+                                  ]
+                                },
+                                "processIdentity": {
+                                  "type": "object",
+                                  "properties": {
+                                    "platform": {
+                                      "type": "string",
+                                      "const": "linux"
+                                    },
+                                    "pid": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740990
+                                    },
+                                    "bootId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "pidNamespace": {
+                                      "type": "string",
+                                      "pattern": "^pid:\\[\\d{1,20}\\]$"
+                                    },
+                                    "startTicks": {
+                                      "type": "string",
+                                      "pattern": "^\\d{1,20}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "platform",
+                                    "pid",
+                                    "bootId",
+                                    "pidNamespace",
+                                    "startTicks"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "kind",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "session.observed"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "bound",
+                                    "disconnected",
+                                    "auth_required",
+                                    "unsupported",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "kind",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.started"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.progress"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "hook.stop"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.waiting_input"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.waiting_approval"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.rate_limited"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.settled"
+                                },
+                                "proof": {
+                                  "type": "string",
+                                  "enum": [
+                                    "structured_terminal",
+                                    "browser_exact_stable"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind",
+                                "proof"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.interrupted"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.failed"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.unsupported"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "turnRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "turn.unknown"
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "turnRef",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "number",
+                                  "const": 1
+                                },
+                                "eventId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740990
+                                },
+                                "streamGeneration": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "bindingId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "observedAt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "enum": [
+                                    "codex",
+                                    "grok",
+                                    "chatgpt",
+                                    "muse",
+                                    "unknown"
+                                  ]
+                                },
+                                "transport": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cli",
+                                    "browser",
+                                    "unknown"
+                                  ]
+                                },
+                                "sessionRef": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "explicit",
+                                    "corroborated",
+                                    "unknown"
+                                  ]
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "const": "diagnostic"
+                                },
+                                "reasonCode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "malformed_record",
+                                    "oversize_record",
+                                    "identity_changed",
+                                    "ambiguous_target",
+                                    "stream_error",
+                                    "unsupported_version",
+                                    "stale_observation",
+                                    "gap",
+                                    "conflict"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "eventId",
+                                "sequence",
+                                "streamGeneration",
+                                "bindingId",
+                                "observedAt",
+                                "provider",
+                                "transport",
+                                "sessionRef",
+                                "confidence",
+                                "kind",
+                                "reasonCode"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "evidenceRef": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "required": [
+                        "observation",
+                        "evidenceRef"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "continuity": {
+                    "type": "string",
+                    "enum": [
+                      "continuous",
+                      "gap",
+                      "reset"
+                    ]
+                  },
+                  "nextCursor": {
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "ok",
+                  "session",
+                  "events",
+                  "continuity",
+                  "nextCursor"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_.worker.evidence.get",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "bindingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "bindingId",
+          "evidenceRef"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": false
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "WORKER_OBSERVATION_UNAVAILABLE"
+                  }
+                },
+                "required": [
+                  "ok",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "event": {
+                    "type": "object",
+                    "properties": {
+                      "observation": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "process.observed"
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "alive",
+                                  "exited",
+                                  "absent",
+                                  "reused",
+                                  "unknown"
+                                ]
+                              },
+                              "processIdentity": {
+                                "type": "object",
+                                "properties": {
+                                  "platform": {
+                                    "type": "string",
+                                    "const": "linux"
+                                  },
+                                  "pid": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740990
+                                  },
+                                  "bootId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "pidNamespace": {
+                                    "type": "string",
+                                    "pattern": "^pid:\\[\\d{1,20}\\]$"
+                                  },
+                                  "startTicks": {
+                                    "type": "string",
+                                    "pattern": "^\\d{1,20}$"
+                                  }
+                                },
+                                "required": [
+                                  "platform",
+                                  "pid",
+                                  "bootId",
+                                  "pidNamespace",
+                                  "startTicks"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "kind",
+                              "state"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "session.observed"
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "bound",
+                                  "disconnected",
+                                  "auth_required",
+                                  "unsupported",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "kind",
+                              "state"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.started"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.progress"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "hook.stop"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.waiting_input"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.waiting_approval"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.rate_limited"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.settled"
+                              },
+                              "proof": {
+                                "type": "string",
+                                "enum": [
+                                  "structured_terminal",
+                                  "browser_exact_stable"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind",
+                              "proof"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.interrupted"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.failed"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.unsupported"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "turnRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "turn.unknown"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "turnRef",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number",
+                                "const": 1
+                              },
+                              "eventId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "sequence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740990
+                              },
+                              "streamGeneration": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "bindingId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "observedAt": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "codex",
+                                  "grok",
+                                  "chatgpt",
+                                  "muse",
+                                  "unknown"
+                                ]
+                              },
+                              "transport": {
+                                "type": "string",
+                                "enum": [
+                                  "cli",
+                                  "browser",
+                                  "unknown"
+                                ]
+                              },
+                              "sessionRef": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "confidence": {
+                                "type": "string",
+                                "enum": [
+                                  "explicit",
+                                  "corroborated",
+                                  "unknown"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "const": "diagnostic"
+                              },
+                              "reasonCode": {
+                                "type": "string",
+                                "enum": [
+                                  "malformed_record",
+                                  "oversize_record",
+                                  "identity_changed",
+                                  "ambiguous_target",
+                                  "stream_error",
+                                  "unsupported_version",
+                                  "stale_observation",
+                                  "gap",
+                                  "conflict"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "eventId",
+                              "sequence",
+                              "streamGeneration",
+                              "bindingId",
+                              "observedAt",
+                              "provider",
+                              "transport",
+                              "sessionRef",
+                              "confidence",
+                              "kind",
+                              "reasonCode"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "evidenceRef": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
+                    "required": [
+                      "observation",
+                      "evidenceRef"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "ok",
+                  "event"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean",
+                    "const": false
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "WORKER_EVIDENCE_EXPIRED"
+                  }
+                },
+                "required": [
+                  "ok",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
