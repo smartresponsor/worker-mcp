@@ -57,6 +57,7 @@ const facade = { call(tool, args) {
     if (phase === "secret") return { ok: true, sessions: [{ ...snapshot(), text: canary }] };
     if (phase === "rebind") return { ok: true, sessions: [snapshot({ state: { ...snapshot().state, rebindRequired: true } })] };
     if (phase === "missing") return { ok: true, sessions: [] };
+    if (phase === "window-jump") return { ok: true, sessions: [snapshot({ firstAvailableSequence: 5 })] };
     if (phase === "duplicate") return { ok: true, sessions: [snapshot(), snapshot()] };
     if (phase === "rotate") {
       generation = id();
@@ -67,6 +68,7 @@ const facade = { call(tool, args) {
   if (tool.endsWith("event.read")) {
     const sequence = args.cursor ? 2 : 1;
     if (phase === "gap") return { ok: true, continuity: "gap", nextCursor: "gap-cursor", session: snapshot(), events: [] };
+    if (phase === "window-jump") return { ok: true, continuity: "continuous", nextCursor: "cursor-window", session: snapshot({ firstAvailableSequence: 5 }), events: [event(5)] };
     if (phase === "secret-event") return { ok: true, continuity: "continuous", nextCursor: "cursor-secret", session: snapshot(), events: [{ ...event(sequence), text: canary }] };
     if (phase === "over-limit") return { ok: true, continuity: "continuous", nextCursor: "cursor-over", session: snapshot(), events: [event(1), event(2)] };
     if (phase === "unordered") return { ok: true, continuity: "continuous", nextCursor: "cursor-unordered", session: snapshot(), events: [event(2), event(1)] };
@@ -91,12 +93,16 @@ const listed = await consumer.refresh();
 assert.equal(listed.disposition, "observed");
 assert.equal(listed.sessions.length, 1);
 assert.equal(listed.sessions[0].turn, "running");
+assert.equal(listed.sessions[0].sessionRef, sessionRef);
+assert.equal(listed.sessions[0].streamGeneration, generation);
 assert.equal(Object.hasOwn(listed.sessions[0], "verified_complete"), false);
 phase = "budget";
 const bounded = await consumer.poll(bindingId);
 assert.equal(bounded.disposition, "bounded");
 assert.equal(bounded.cursor.startsWith("cursor-"), true);
 assert.equal(bounded.evidence.length, 1);
+bounded.evidence.push({ evidenceRef: id(), kind: "turn.settled", sequence: 99 });
+assert.equal(consumer.view(bindingId).evidence.length, 1);
 const recovered = openWorkerConsumer({ facade, scope: "owner-A", directory, contract, maxPolls: 1, pageLimit: 1 });
 phase = "settled";
 const continued = await recovered.poll(bindingId);
@@ -113,17 +119,31 @@ const gapped = await recovered.poll(bindingId);
 assert.equal(gapped.disposition, "fail_closed");
 assert.equal(gapped.reason, "gap");
 assert.equal(gapped.cursor, null);
+assert.equal(gapped.evidence.length, 0);
 assert.equal(gapped.turn, "unknown");
 assert.equal(gapped.turnRef, null);
 const gappedJournal = readFileSync(join(directory, "consumer.json"), "utf8");
 assert.equal(gappedJournal.includes("gap-cursor"), false);
+for (const item of continued.evidence) assert.equal(gappedJournal.includes(item.evidenceRef), false);
 assert.equal(gappedJournal.includes('"turn":"settled"'), false);
 
 phase = "list";
 const kept = await recovered.refresh();
 assert.equal(kept.reason, null);
-assert.equal(kept.sessions[0].evidence.length, 2);
-const staleRef = kept.sessions[0].evidence[0].evidenceRef;
+assert.equal(kept.sessions[0].disposition, "observed");
+assert.equal(kept.sessions[0].cursor, null);
+assert.equal(kept.sessions[0].evidence.length, 0);
+// Regression: gap -> refresh -> poll within the same stream generation must
+// restart from the beginning of the window, not replay into duplicate or
+// sequence rejection against retained evidence.
+phase = "settled";
+const repolled = await recovered.poll(bindingId);
+assert.equal(repolled.disposition, "bounded");
+assert.equal(repolled.reason, "poll_budget");
+assert.equal(repolled.turn, "settled");
+assert.equal(repolled.evidence.length, 1);
+assert.equal(repolled.evidence[0].sequence, 1);
+const staleRef = repolled.evidence[0].evidenceRef;
 phase = "rotate";
 const rotated = await recovered.refresh();
 assert.equal(rotated.sessions[0].evidence.length, 0);
@@ -232,7 +252,14 @@ phase = "replay";
 const replayed = await replayConsumer.poll(bindingId);
 assert.equal(replayed.reason, "events");
 assert.equal(replayed.cursor, null);
-assert.equal(replayed.evidence.length, 1);
+assert.equal(replayed.evidence.length, 0);
+const callsBeforeClosedEvidence = calls.length;
+phase = "evidence-ok";
+facade.fresh = event(1, "turn.progress");
+const closedEvidence = await replayConsumer.evidence(bindingId, facade.fresh.evidenceRef);
+assert.equal(closedEvidence.disposition, "fail_closed");
+assert.equal(closedEvidence.evidence.length, 0);
+assert.equal(calls.length, callsBeforeClosedEvidence);
 assert.equal(replayed.turn, "unknown");
 
 const foreign = openWorkerConsumer({ facade, scope: "owner-M", contract, maxPolls: 1, pageLimit: 1 });
@@ -243,6 +270,19 @@ const foreignPage = await foreign.poll(bindingId);
 assert.equal(foreignPage.reason, "events");
 assert.equal(foreignPage.evidence.length, 0);
 assert.equal(foreignPage.cursor, null);
+
+const windowConsumer = openWorkerConsumer({ facade, scope: "owner-N", contract, maxPolls: 1, pageLimit: 1 });
+phase = "list";
+await windowConsumer.refresh();
+phase = "budget";
+assert.equal((await windowConsumer.poll(bindingId)).evidence.length, 1);
+phase = "window-jump";
+const windowRefreshed = await windowConsumer.refresh();
+assert.equal(windowRefreshed.sessions[0].cursor, null);
+assert.equal(windowRefreshed.sessions[0].evidence.length, 0);
+const windowPolled = await windowConsumer.poll(bindingId);
+assert.equal(windowPolled.evidence.length, 1);
+assert.equal(windowPolled.evidence[0].sequence, 5);
 
 const linked = join(directory, "consumer-link.json");
 linkSync(join(directory, "consumer.json"), linked);
@@ -298,4 +338,22 @@ const normalized = openWorkerConsumer({ facade, scope: "owner-A", directory: tam
 assert.equal(normalized.view(bindingId).disposition, "fail_closed");
 assert.equal(normalized.view(bindingId).turn, "unknown");
 assert.equal(normalized.view(bindingId).cursor, null);
+assert.equal(normalized.view(bindingId).evidence.length, 0);
+// State persisted by the defective version (observed, cursor cleared,
+// evidence retained) heals on load instead of replaying into rejection.
+const legacy = JSON.parse(readFileSync(join(directory, "consumer.json"), "utf8"));
+legacy.sessions[bindingId].disposition = "observed";
+legacy.sessions[bindingId].reason = null;
+legacy.sessions[bindingId].cursor = null;
+legacy.sessions[bindingId].evidence = [{ evidenceRef: id(), kind: "turn.settled", sequence: 1 }, { evidenceRef: id(), kind: "turn.progress", sequence: 2 }];
+writeFileSync(join(tamperedDir, "consumer.json"), JSON.stringify(legacy), { mode: 0o600 });
+const healedLegacy = openWorkerConsumer({ facade, scope: "owner-A", directory: tamperedDir, contract, maxPolls: 1, pageLimit: 1 });
+assert.equal(healedLegacy.view(bindingId).cursor, null);
+assert.equal(healedLegacy.view(bindingId).evidence.length, 0);
+phase = "list";
+await healedLegacy.refresh();
+phase = "settled";
+const legacyRepolled = await healedLegacy.poll(bindingId);
+assert.equal(legacyRepolled.evidence.length, 1);
+assert.equal(legacyRepolled.evidence[0].sequence, 1);
 console.log("WORKER_MCP_M4_PASS");
