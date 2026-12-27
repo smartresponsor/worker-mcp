@@ -374,7 +374,7 @@ function acceptStored(record) {
   let previous = null;
   const refs = new Set();
   for (const item of record.evidence) {
-    if (!item || forbidden(item) || !UUID.test(item.evidenceRef) || refs.has(item.evidenceRef) || !KIND.has(item.kind) || !Number.isSafeInteger(item.sequence)) return null;
+    if (!item || forbidden(item) || !UUID.test(item.evidenceRef) || refs.has(item.evidenceRef) || !KIND.has(item.kind) || !Number.isSafeInteger(item.sequence) || (item.turnRef != null && !UUID.test(item.turnRef))) return null;
     if (item.sequence < 1 || item.sequence > SEQUENCE_MAX || (previous !== null && item.sequence !== previous + 1)) return null;
     refs.add(item.evidenceRef);
     previous = item.sequence;
@@ -418,7 +418,7 @@ function blank(record) {
 }
 
 function copyEvidence(item) {
-  return { evidenceRef: item.evidenceRef, kind: item.kind, sequence: item.sequence };
+  return { evidenceRef: item.evidenceRef, kind: item.kind, sequence: item.sequence, turnRef: item.turnRef ?? null };
 }
 
 function acceptSnapshot(snapshot) {
@@ -459,7 +459,8 @@ function evidenceView(event, bindingId, streamGeneration, sessionRef) {
   if (!event || !observation || forbidden(event) || forbidden(observation)) return null;
   if (!UUID.test(event.evidenceRef) || observation.bindingId !== bindingId || observation.streamGeneration !== streamGeneration || observation.sessionRef !== sessionRef || !KIND.has(observation.kind)) return null;
   if (!Number.isSafeInteger(observation.sequence) || observation.sequence < 1 || observation.sequence > SEQUENCE_MAX) return null;
-  return { evidenceRef: event.evidenceRef, kind: observation.kind, sequence: observation.sequence };
+  if (observation.turnRef != null && !UUID.test(observation.turnRef)) return null;
+  return { evidenceRef: event.evidenceRef, kind: observation.kind, sequence: observation.sequence, turnRef: observation.turnRef ?? null };
 }
 
 function forbidden(value, depth = 0) {

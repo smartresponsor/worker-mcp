@@ -148,6 +148,7 @@ const handoff = recovered.shadowHandoff(bindingId, { taskRef: "task-546", turnRe
 assert.equal(handoff.schema, SHADOW_HANDOFF_SCHEMA);
 assert.deepEqual(handoff.task, { task_ref: "task-546", binding_id: bindingId, session_ref: sessionRef, turn_ref: turnRef });
 assert.deepEqual(handoff.worker, recovered.view(bindingId));
+assert.ok(handoff.worker.evidence.some(item => item.turnRef === turnRef));
 assert.deepEqual(handoff.budget, { max_polls: 1, page_limit: 1, polls_used: 1 });
 assert.equal(JSON.stringify(handoff).includes("verified_complete"), false);
 assert.throws(() => recovered.shadowHandoff(bindingId, { taskRef: "task-546", turnRef: id() }), /WORKER_CONSUMER_HANDOFF/);
