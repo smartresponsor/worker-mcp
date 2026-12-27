@@ -373,9 +373,14 @@ function acceptStored(record) {
   if (!(Number.isInteger(record.polls) && record.polls >= 0 && record.polls <= 1000)) return null;
   let previous = null;
   const refs = new Set();
+  let legacyEvidence = false;
   for (const item of record.evidence) {
     if (!item || forbidden(item) || !UUID.test(item.evidenceRef) || refs.has(item.evidenceRef) || !KIND.has(item.kind) || !Number.isSafeInteger(item.sequence)) return null;
     if (item.sequence < 1 || item.sequence > SEQUENCE_MAX || (previous !== null && item.sequence !== previous + 1)) return null;
+    // Old journals did not preserve per-event turn identity. Replay instead of
+    // attributing historical settlement evidence to the current turn.
+    if (!Object.hasOwn(item, "turnRef")) legacyEvidence = true;
+    else if (!validEvidenceTurnRef(item.kind, item.turnRef)) return null;
     refs.add(item.evidenceRef);
     previous = item.sequence;
   }
@@ -400,7 +405,7 @@ function acceptStored(record) {
   // stored sequence window is stale. Dropping the pair restarts polling
   // from the beginning of the available window instead of replaying into
   // duplicate/sequence rejection.
-  const consistent = !failed && consistentPair(record.cursor, record.evidence, snapshot);
+  const consistent = !failed && !legacyEvidence && consistentPair(record.cursor, record.evidence, snapshot);
   return {
     ...snapshot,
     cursor: consistent ? record.cursor : null,
@@ -418,7 +423,7 @@ function blank(record) {
 }
 
 function copyEvidence(item) {
-  return { evidenceRef: item.evidenceRef, kind: item.kind, sequence: item.sequence };
+  return { evidenceRef: item.evidenceRef, kind: item.kind, sequence: item.sequence, turnRef: item.turnRef };
 }
 
 function acceptSnapshot(snapshot) {
@@ -454,12 +459,20 @@ function consistentPair(cursor, evidence, window) {
     && evidence.at(-1).sequence <= window.latestSequence;
 }
 
+function validEvidenceTurnRef(kind, turnRef) {
+  return kind.startsWith("turn.") || kind === "hook.stop"
+    ? typeof turnRef === "string" && UUID.test(turnRef)
+    : turnRef === null;
+}
+
 function evidenceView(event, bindingId, streamGeneration, sessionRef) {
   const observation = event?.observation;
   if (!event || !observation || forbidden(event) || forbidden(observation)) return null;
   if (!UUID.test(event.evidenceRef) || observation.bindingId !== bindingId || observation.streamGeneration !== streamGeneration || observation.sessionRef !== sessionRef || !KIND.has(observation.kind)) return null;
   if (!Number.isSafeInteger(observation.sequence) || observation.sequence < 1 || observation.sequence > SEQUENCE_MAX) return null;
-  return { evidenceRef: event.evidenceRef, kind: observation.kind, sequence: observation.sequence };
+  const turnRef = observation.turnRef ?? null;
+  if (!validEvidenceTurnRef(observation.kind, turnRef)) return null;
+  return { evidenceRef: event.evidenceRef, kind: observation.kind, sequence: observation.sequence, turnRef };
 }
 
 function forbidden(value, depth = 0) {

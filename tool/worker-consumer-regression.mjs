@@ -101,6 +101,7 @@ const bounded = await consumer.poll(bindingId);
 assert.equal(bounded.disposition, "bounded");
 assert.equal(bounded.cursor.startsWith("cursor-"), true);
 assert.equal(bounded.evidence.length, 1);
+assert.equal(bounded.evidence[0].turnRef, turnRef);
 bounded.evidence.push({ evidenceRef: id(), kind: "turn.settled", sequence: 99 });
 assert.equal(consumer.view(bindingId).evidence.length, 1);
 const recovered = openWorkerConsumer({ facade, scope: "owner-A", directory, contract, maxPolls: 1, pageLimit: 1 });
@@ -108,11 +109,24 @@ phase = "settled";
 const continued = await recovered.poll(bindingId);
 assert.equal(calls.at(-1), "read_.worker.event.read");
 assert.equal(continued.turn, "settled");
+assert.deepEqual(continued.evidence.map(item => item.turnRef), [turnRef, turnRef]);
 assert.equal(JSON.stringify(continued).includes("verified_complete"), false);
 assert.equal(JSON.stringify(continued).includes("structured_terminal"), false);
 const saved = readFileSync(join(directory, "consumer.json"), "utf8");
 assert.equal(saved.includes(canary), false);
 assert.equal(saved.includes(continued.cursor), true);
+
+// Legacy journals must not synthesize turn correlation from a current snapshot.
+const legacyDir = join(directory, "legacy-turnref");
+mkdirSync(legacyDir, { mode: 0o700 });
+const legacyTurnJournal = JSON.parse(saved);
+for (const item of legacyTurnJournal.sessions[bindingId].evidence) delete item.turnRef;
+writeFileSync(join(legacyDir, "consumer.json"), JSON.stringify(legacyTurnJournal), { mode: 0o600 });
+const migrated = openWorkerConsumer({ facade, scope: "owner-A", directory: legacyDir, contract, maxPolls: 1, pageLimit: 1 });
+assert.equal(migrated.view(bindingId).cursor, null);
+assert.deepEqual(migrated.view(bindingId).evidence, []);
+phase = "settled";
+assert.equal((await migrated.poll(bindingId)).evidence[0].turnRef, turnRef);
 
 phase = "gap";
 const gapped = await recovered.poll(bindingId);
@@ -148,6 +162,7 @@ const handoff = recovered.shadowHandoff(bindingId, { taskRef: "task-546", turnRe
 assert.equal(handoff.schema, SHADOW_HANDOFF_SCHEMA);
 assert.deepEqual(handoff.task, { task_ref: "task-546", binding_id: bindingId, session_ref: sessionRef, turn_ref: turnRef });
 assert.deepEqual(handoff.worker, recovered.view(bindingId));
+assert.equal(handoff.worker.evidence[0].turnRef, turnRef);
 assert.deepEqual(handoff.budget, { max_polls: 1, page_limit: 1, polls_used: 1 });
 assert.equal(JSON.stringify(handoff).includes("verified_complete"), false);
 assert.throws(() => recovered.shadowHandoff(bindingId, { taskRef: "task-546", turnRef: id() }), /WORKER_CONSUMER_HANDOFF/);
@@ -229,6 +244,12 @@ facade.fresh = freshEvidence;
 const shown = await reader.evidence(bindingId, freshEvidence.evidenceRef);
 assert.equal(shown.disposition, "observed");
 assert.equal(shown.evidence.evidenceRef, freshEvidence.evidenceRef);
+assert.equal(shown.evidence.turnRef, turnRef);
+const olderTurn = id();
+facade.fresh = event(1, "turn.settled", { turnRef: olderTurn });
+assert.equal((await reader.evidence(bindingId, facade.fresh.evidenceRef)).evidence.turnRef, olderTurn);
+facade.fresh = event(1, "process.observed");
+assert.equal((await reader.evidence(bindingId, facade.fresh.evidenceRef)).evidence.turnRef, null);
 assert.equal(Object.hasOwn(shown.evidence, "proof"), false);
 
 const negative = openWorkerConsumer({ facade, scope: "owner-I", contract, maxPolls: 1, pageLimit: 1 });
